@@ -31,7 +31,7 @@ cargo test           # tests/routes.rs + 각 모듈 내 단위 테스트
 | `CIC_STATE_FILE` | `data/console-state.json` | 콘솔 상태(VM 목록 등) 캐시 파일 |
 | `RUST_LOG` | `info,tower_http=info` | 없으면 이 기본 필터 사용 (`main.rs`) |
 
-기타: `.cic-gh-repo` 파일에 GitHub 기본 저장소 `kr-arba-ai/cic-k8s-test`가 들어 있다. `.gitignore`는 `target/`만 포함한다.
+기타: `.cic-gh-repo` 파일에 GitHub 기본 저장소 `kr-arba-ai/cic-k8s-test`가 들어 있다. `.gitignore`는 `target/`, `.cic-gh-repo`, `NUL`, `*.log`를 제외한다.
 
 ## 3. 아키텍처·데이터 흐름
 
@@ -70,7 +70,8 @@ C:\claude\cloud-infra-center\
 ├── Cargo.toml                  # 651B, 의존성 (아래 §2·§5 참고)
 ├── Cargo.lock                  # 23,860B — 읽지 말 것
 ├── .cic-gh-repo                # 23B, kr-arba-ai/cic-k8s-test
-├── .gitignore                  # target/
+├── .gitignore                  # target/, .cic-gh-repo, NUL, *.log
+├── README.md                   # 프로젝트 소개, 실행, 환경 변수
 ├── source-map.md               # 이 파일
 ├── src/                        # 36개 파일, 9,449줄, 337,923B
 │   ├── lib.rs                  # 20줄, 모듈 선언 + 모듈 책임 주석
