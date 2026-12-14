@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "components.html" as c %}
+{% block content %}
+{% call c::hero("os", "c-os", "노드 · VM 관리", "구축 이후가 진짜 운영 — 노드와 VM 관리", "VM의 수명주기, 노드 상태 확인과 점검 방법, 자주 쓰는 명령어를 정리했습니다. 실제로 VM을 만들고 지우는 것은 통합 구축 콘솔에서 합니다.") %}{% endcall %}
+{% call c::tabs("/openstack", "/manage", "노드 · VM 관리") %}{% endcall %}
+
+<h2 class="rv">① VM 수명주기 <span class="tag">상태가 어떻게 바뀌는지</span></h2>
+<div class="card rv">
+  <div class="seq auto life">
+    <span class="sq" style="--i:0">BUILD<small>생성 중</small></span><span class="ar">→</span>
+    <span class="sq" style="--i:1">ACTIVE<small>실행 중</small></span><span class="ar">⇄</span>
+    <span class="sq" style="--i:2">SHUTOFF<small>중지됨</small></span><span class="ar">→</span>
+    <span class="sq" style="--i:3">DELETED<small>삭제됨</small></span>
+  </div>
+  <table class="comp" style="margin-top:14px">
+    <tr><th>상태</th><th>의미</th><th>이어서 할 수 있는 일</th></tr>
+    <tr><td><span class="st-chip s-BUILD">BUILD</span></td><td>스케줄러가 노드를 고르고 이미지·네트워크를 준비하는 중</td><td>완료까지 대기, 실패 시 ERROR</td></tr>
+    <tr><td><span class="st-chip s-ACTIVE">ACTIVE</span></td><td>하이퍼바이저에서 정상 실행 중</td><td>중지, 재부팅, 사양 변경, 라이브 마이그레이션, 스냅샷</td></tr>
+    <tr><td><span class="st-chip s-SHUTOFF">SHUTOFF</span></td><td>VM은 꺼졌지만 디스크·IP 등 자원은 유지</td><td>시작, 삭제</td></tr>
+    <tr><td><span class="st-chip s-ERROR">ERROR</span></td><td>생성·동작 중 오류</td><td>로그 확인(<code>openstack server show</code>의 fault), 삭제 후 재생성</td></tr>
+  </table>
+</div>
+
+<h2 class="rv">② VM 작업별 명령어</h2>
+{% call c::command_table(vm_commands) %}{% endcall %}
+
+<h2 class="rv">③ 노드 상태 확인과 점검 <span class="tag">운영의 핵심</span></h2>
+<div class="grid g2 rv">
+  <div class="card">
+    <h3>확인할 것</h3>
+    <p style="font-size:14px">컴퓨트 노드의 <b>vCPU·RAM·디스크 사용량</b>, nova-compute와 네트워크 에이전트의 <b>up/down</b> 상태를 정기적으로 봅니다. 노드가 down이면 그 노드의 VM은 스케줄·제어가 되지 않습니다.</p>
+    <div class="why" style="--accent:#e8484f"><b>오버커밋</b> vCPU는 기본 16배, RAM은 1.5배까지 할당할 수 있도록 설정됩니다. 실제 사용량이 아니라 <b>할당량</b> 기준이므로 메모리 여유는 따로 확인해야 합니다.</div>
+  </div>
+  <div class="card">
+    <h3>점검 절차(무중단에 가깝게)</h3>
+    <ol style="font-size:14px;padding-left:20px;line-height:1.9;margin-top:6px">
+      <li>노드를 스케줄 대상에서 제외 (<code>--disable</code>)</li>
+      <li>그 노드의 VM을 다른 노드로 이동 (live migration)</li>
+      <li>OS 업데이트·재부팅 등 점검</li>
+      <li>노드 복귀 (<code>--enable</code>) 후 상태 확인</li>
+    </ol>
+  </div>
+</div>
+{% call c::command_table(node_commands) %}{% endcall %}
+
+<h2 class="rv">④ 네트워크 토폴로지 <span class="tag">Floating IP가 이어지는 길</span></h2>
+<div class="card rv"><svg viewBox="0 0 760 190" style="width:100%" role="img" aria-label="네트워크 토폴로지">
+  <rect x="320" y="10" width="120" height="40" rx="10" fill="#fff0f0" stroke="#f4b6b9"/><text x="380" y="35" text-anchor="middle" font-weight="800" font-size="13">인터넷 / 외부망</text>
+  <line class="flowline" x1="380" y1="50" x2="380" y2="78" stroke="#e8484f" stroke-width="2.4"/>
+  <rect x="320" y="78" width="120" height="40" rx="10" fill="#e8484f"/><text x="380" y="103" text-anchor="middle" fill="#fff" font-weight="800" font-size="13">router</text>
+  <line class="flowline" x1="380" y1="118" x2="380" y2="138" stroke="#e8484f" stroke-width="2.4"/>
+  <rect x="60" y="138" width="640" height="12" rx="6" fill="#dbeafe"/><text x="70" y="172" font-size="11" fill="#64748b">내부(테넌트) 네트워크 10.0.0.0/24 — VM들이 여기에 연결됩니다</text>
+</svg>
+<p style="font-size:13px">Floating IP는 router를 통해 외부 ↔ VM을 연결합니다. <code>openstack floating ip create &lt;외부망&gt;</code></p></div>
+
+<h2 class="rv">⑤ 기타 리소스 관리 <span class="tag">이미지 · Flavor · 키페어 · 보안그룹</span></h2>
+<div class="grid g4 rv">
+  <div class="card" style="padding:16px"><b>이미지</b><div class="code" style="font-size:11.5px;white-space:pre-wrap">openstack image list</div></div>
+  <div class="card" style="padding:16px"><b>Flavor</b><div class="code" style="font-size:11.5px;white-space:pre-wrap">openstack flavor list</div></div>
+  <div class="card" style="padding:16px"><b>Keypair</b><div class="code" style="font-size:11.5px;white-space:pre-wrap">openstack keypair create mykey</div></div>
+  <div class="card" style="padding:16px"><b>보안그룹</b><div class="code" style="font-size:11.5px;white-space:pre-wrap">openstack security group rule create --proto tcp --dst-port 22 default</div></div>
+</div>
+
+<div class="card rv" style="margin-top:26px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>직접 해보고 싶다면</b><p style="font-size:14px;margin:2px 0 0">통합 구축 콘솔이 실제 OpenStack에서 VM을 만들고 지우며, 구성도에 바로 반영합니다.</p></div><a class="btn os" href="/integrated">통합 구축 콘솔으로 →</a></div>
+{% endblock %}

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 · 클라우드 인프라 구축 센터</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+{% import "components.html" as c %}
+{% call c::sidebar(nav) %}{% endcall %}
+<main id="main">
+  <div class="hero"><h1>404</h1><p class="lead">존재하지 않는 경로입니다: <code>{{ requested_path }}</code></p><a class="btn" href="/">개요로</a></div>
+</main>
+</body>
+</html>

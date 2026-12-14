@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% import "components.html" as c %}
+{% block content %}
+{% call c::hero("dk", "c-dk", "구축 가이드", "Docker Engine 설치 — Ubuntu 기준", "5분이면 끝나는 가장 가벼운 구축입니다. 각 명령이 왜 필요한지 함께 확인하세요.") %}{% endcall %}
+{% call c::tabs("/docker", "/build", "이미지 · 컨테이너 운영") %}{% endcall %}
+{% call c::steps(steps, "#2088f0") %}{% endcall %}
+<div class="foot">📚 공식 문서 기준 · 확인일 2026-12-08 · <a href="https://docs.docker.com/engine/install/ubuntu/" target="_blank" rel="noopener">Install Docker Engine on Ubuntu</a></div>
+{% endblock %}

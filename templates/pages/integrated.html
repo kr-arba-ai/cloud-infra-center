@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+{% block head %}{% if let Some(url) = refresh_url %}<noscript><meta http-equiv="refresh" content="2;url={{ url }}"></noscript>{% endif %}<script src="/static/js/diagram.js" defer></script>{% endblock %}
+{% block content %}
+
+<div class="card dgm-card rv">
+  <div class="dgm-head">
+    <b>🗺 구성도 — 실시간</b>
+    <span class="chip c-gray">{{ summary }}</span>
+    <button type="button" id="dgm-pop" class="dgm-popbtn" hidden title="구성도를 별도 창으로 크게 띄웁니다">↗ 새 창으로</button>
+  </div>
+  {% if !has_state %}
+  <div class="dgm-wait">컨트롤러(<code>{{ controller }}</code>)에서 클라우드 상태를 읽는 중입니다…</div>
+  {% endif %}
+  {% if let Some(error) = state_error %}
+  <div class="warn" style="margin:8px 0">⚠ 상태를 읽지 못했습니다: {{ error }}</div>
+  {% endif %}
+  <div class="dgm">
+    <svg id="dgm-svg" preserveAspectRatio="xMinYMin meet" style="height:{{ diagram.px_height }}px"{% if let Some(url) = refresh_url %} data-refresh="{{ url }}"{% endif %} viewBox="0 0 {{ diagram.width }} {{ diagram.height }}" role="img" aria-label="OpenStack 구성도: 외부망, 가상 라우터, 내부망, 컴퓨트 노드와 VM의 실제 연결">
+      <defs><marker id="dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse"><circle cx="5" cy="5" r="4" fill="context-stroke"/></marker><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#eef2f7" stroke-width="1"/></pattern></defs>
+      <rect class="bg" x="-50000" y="-50000" width="100000" height="100000" fill="url(#grid)"/>
+
+      {% for n in diagram.boxes %}
+      <g class="dn k-{{ n.kind }} st-{{ n.state }}{% if n.selected %} sel{% endif %}{% if n.onpath %} onpath{% endif %}{% if n.dim %} dim{% endif %}{% if n.working %} working{% endif %}{% if !n.role.is_empty() %} role-{{ n.role }}{% endif %}" id="n-{{ n.id }}" data-id="{{ n.id }}" data-x="{{ n.x }}" data-y="{{ n.y }}" data-w="{{ n.w }}" data-h="{{ n.h }}" data-parent="{{ n.parent }}" data-kind="{{ n.kind }}" transform="translate({{ n.x }} {{ n.y }})">
+        <a{% if let Some(h) = n.href %} href="{{ h }}"{% endif %}>
+          <rect class="card" width="{{ n.w }}" height="{{ n.h }}" rx="{% if n.kind == "box" %}18{% else %}12{% endif %}"/>
+          {% for l in n.lines %}{% if n.kind == "net" %}<text class="tl-{{ l.css }}" transform="rotate(-90)" text-anchor="middle" x="{{ l.x }}" y="{{ l.y }}">{{ l.text }}</text>{% else %}<text class="tl-{{ l.css }}" x="{{ l.x }}" y="{{ l.y }}">{{ l.text }}</text>{% endif %}{% endfor %}
+          <title>{{ n.tip }}</title>
+        </a>
+      </g>
+      {% endfor %}
+
+      {% for e in diagram.edges %}
+      <g class="e2{% if e.hot %} hot{% endif %}{% if e.dim %} dim{% endif %}{% if !e.anim %} off{% endif %}" data-from="{{ e.from }}" data-to="{{ e.to }}" data-kind="{{ e.kind }}" data-lane="{{ e.lane }}">
+        <path id="e-{{ e.id }}" d="{{ e.path }}" class="e2-base" stroke="{{ e.color }}" marker-end="url(#dot)"{% if e.kind == "trunk" %} marker-start="url(#dot)"{% endif %}/>
+        {% if e.anim %}
+        <path d="{{ e.path }}" class="e2-flow" stroke="{{ e.color }}"/>
+        <circle r="3.8" fill="{{ e.color }}" class="pkt"><animateMotion dur="{{ e.dur }}s" repeatCount="indefinite" calcMode="linear"{% if e.flow == "rev" %} keyPoints="1;0" keyTimes="0;1"{% endif %}><mpath href="#e-{{ e.id }}"/></animateMotion></circle>
+        {% if e.flow == "both" %}<circle r="3.2" fill="{{ e.color }}" class="pkt back"><animateMotion dur="{{ e.dur }}s" begin="-{{ e.half_dur }}s" repeatCount="indefinite" calcMode="linear" keyPoints="1;0" keyTimes="0;1"><mpath href="#e-{{ e.id }}"/></animateMotion></circle>{% endif %}
+        {% endif %}
+        {% if e.label != "" %}<text x="{{ e.label_x }}" y="{{ e.label_y }}" text-anchor="middle" class="e2-label" fill="{{ e.color }}">{{ e.label }}</text>{% endif %}
+        <title>{{ e.tip }}</title>
+      </g>
+      {% endfor %}
+
+      {% for n in diagram.nodes %}
+      <g class="dn k-{{ n.kind }} st-{{ n.state }}{% if n.selected %} sel{% endif %}{% if n.onpath %} onpath{% endif %}{% if n.dim %} dim{% endif %}{% if n.working %} working{% endif %}{% if !n.role.is_empty() %} role-{{ n.role }}{% endif %}" id="n-{{ n.id }}" data-id="{{ n.id }}" data-x="{{ n.x }}" data-y="{{ n.y }}" data-w="{{ n.w }}" data-h="{{ n.h }}" data-parent="{{ n.parent }}" data-kind="{{ n.kind }}" transform="translate({{ n.x }} {{ n.y }})">
+        <a{% if let Some(h) = n.href %} href="{{ h }}"{% endif %}>
+          <rect class="card" width="{{ n.w }}" height="{{ n.h }}" rx="{% if n.kind == "box" %}18{% else %}12{% endif %}"/>
+          {% for l in n.lines %}{% if n.kind == "net" %}<text class="tl-{{ l.css }}" transform="rotate(-90)" text-anchor="middle" x="{{ l.x }}" y="{{ l.y }}">{{ l.text }}</text>{% else %}<text class="tl-{{ l.css }}" x="{{ l.x }}" y="{{ l.y }}">{{ l.text }}</text>{% endif %}{% endfor %}
+          <title>{{ n.tip }}</title>
+        </a>
+        {% if n.kind == "vm" %}{% if !n.role.is_empty() %}<g class="rolebadge" transform="translate({{ n.w }} 0)"><rect class="pill" x="-88" y="7" width="52" height="16" rx="8"/><text x="-62" y="19" text-anchor="middle">{% if n.role == "cp" %}CP{% else if n.role == "worker" %}Worker{% else if n.role == "lb" %}HAProxy{% else if n.role == "web" %}하위{% else %}Docker{% endif %}</text></g>{% endif %}<g class="gear" transform="translate({{ n.w }} 0)" data-vm="{{ n.id }}"><rect x="-27" y="5" width="22" height="22" rx="7"/><text x="-16" y="21" text-anchor="middle">⚙</text><title>사양 변경</title></g>{% endif %}
+      </g>
+      {% endfor %}
+    </svg>
+    <div id="vm-pop" class="vm-pop" role="dialog" aria-label="VM 사양 변경" hidden>
+      <div class="vp-head"><b id="vp-title">사양 변경</b><button type="button" id="vp-close" title="닫기 (Esc)">✕</button></div>
+      <form method="post" action="/integrated/os/resize">
+        <input type="hidden" name="name" id="vp-name">
+        <div class="two">
+          <label class="fld"><span>vCPU (1~4)</span><input name="vcpus" id="vp-vcpus" required pattern="[0-9]+" maxlength="1"></label>
+          <label class="fld"><span>메모리 MB</span><input name="ram" id="vp-ram" required pattern="[0-9]+" maxlength="4"></label>
+        </div>
+        <div class="two">
+          <label class="fld"><span>디스크 GB</span><input name="disk" id="vp-disk" required pattern="[0-9]+" maxlength="3"></label>
+          <label class="fld"><span>CPU 상한 %</span><input name="cpu_limit" id="vp-limit" pattern="[0-9]*" maxlength="2" placeholder="제한 없음"></label>
+        </div>
+        <p class="vp-note">재부팅되며 몇 분 걸립니다. 디스크는 줄일 수 없습니다. K8s 노드는 그동안 NotReady가 됩니다.</p>
+        <button class="act os">사양 변경</button>
+      </form>
+      <ul id="vp-data" hidden>{% for s in servers %}<li data-vm="{{ s.name }}" data-flavor="{{ s.flavor }}"></li>{% endfor %}</ul>
+    </div>
+  </div>
+  <div class="sigpath">{% if diagram.path.len() > 0 %}<b>신호 경로</b>{% for step in diagram.path %}<span class="hop">{{ step }}</span>{% if !loop.last %}<i>→</i>{% endif %}{% endfor %}{% else %}<span class="dimtxt">노드를 클릭하면 이 PC에서 그 노드까지의 신호 경로가 여기에 표시됩니다.</span>{% endif %}</div>
+  <div class="legend">
+    <span><i class="lg" style="background:#2563eb"></i>외부 접속(Floating IP)</span>
+    <span><i class="lg" style="background:#16a34a"></i>내부망</span>
+    <span><i class="lg" style="background:#e8484f"></i>관리 통신(RPC)</span>
+    <span><i class="lg" style="background:#f59e0b"></i>컨테이너</span>
+    <span><i class="lg" style="background:#7c3aed"></i>Kubernetes(API VIP → 컨트롤 플레인 → 워커)</span>
+    <span><i class="lg" style="background:#0891b2"></i>컨트롤 플레인끼리</span>
+    <span><i class="lg" style="background:#db2777"></i>부하분산(VIP → HAProxy → 하위 서버)</span>
+    <span><i class="lg" style="background:#94a3b8"></i>멈춤(신호 없음)</span>
+    <span><i class="lg" style="background:#8b7fd9"></i>컨트롤 플레인 VM</span>
+    <span><i class="lg" style="background:#5fa3c9"></i>워커 VM</span>
+    <span><i class="lg" style="background:#e0a458"></i>Docker VM</span>
+    <span class="legend-r">노드를 <b>끌면</b> 격자에 맞춰 움직이고, <b>휠</b>로 확대·축소, 빈 곳을 끌면 화면 이동. 클릭하면 연결이 강조됩니다 <span class="zoombar">{% if let Some(href) = clear_href %}<a class="clearsel" href="{{ href }}">✕ 선택 해제</a>{% endif %}<label class="zlock" hidden title="켜면 휠로 확대·축소되지 않고 페이지가 스크롤됩니다"><input type="checkbox" id="dgm-lock"> 🔒 확대 잠금</label><button type="button" id="dgm-zoom-out" hidden title="축소">−</button><button type="button" id="dgm-zoom-in" hidden title="확대">+</button><button type="button" id="dgm-fit" hidden>보기 맞춤</button><button type="button" id="dgm-save" hidden title="지금 노드 위치와 화면을 기본 배치로 저장합니다">배치 저장</button><button type="button" id="dgm-reset" hidden title="저장한 기본 배치로 되돌립니다(저장한 적이 없으면 처음 모습)">배치 초기화</button></span></span>
+  </div>
+  {% if let Some(d) = detail %}
+  <div class="detail-card">
+    <b>{{ d.title }}</b>
+    {% for line in d.lines %}<div>{{ line }}</div>{% endfor %}
+    {% if let Some(vm) = d.vm_name %}
+    <div class="detail-actions">
+      {% if d.vm_is_shutoff %}<form method="post" action="/integrated/os/vm/{{ vm }}/start"><button class="mini os">시작</button></form>{% endif %}
+      {% if d.vm_is_active %}<form method="post" action="/integrated/os/vm/{{ vm }}/stop"><button class="mini os">중지</button></form>
+      <form method="post" action="/integrated/os/vm/{{ vm }}/reboot"><button class="mini os">재부팅</button></form>{% endif %}
+      <form method="post" action="/integrated/os/vm/{{ vm }}/delete"><button class="mini danger">삭제</button></form>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<section id="term" class="term rv">
+  <div class="term-bar"><b style="background:#ff5f56"></b><b style="background:#ffbd2e"></b><b style="background:#27c93f"></b>
+    <span style="margin-left:6px">terminal — 실제 실행 기록 ({{ controller }})</span>
+    <form method="post" action="/integrated/log/clear" style="margin-left:auto"><input type="hidden" name="tab" value="{{ tab_key }}"><button class="term-btn">지우기</button></form>
+  </div>
+  {% if let Some(job) = job %}{% if job.running %}<div class="rp-busy"><i></i>진행 중: {{ job.title }}<form method="post" action="/integrated/job/cancel" style="margin-left:auto"><input type="hidden" name="tab" value="{{ tab_key }}"><button class="term-btn cancel">■ 작업 취소</button></form></div>{% else %}<div class="rp-busy idle">&nbsp;</div>{% endif %}{% else %}<div class="rp-busy idle">&nbsp;</div>{% endif %}
+  <div class="term-body rev"><div>
+    {% if terminal.len() == 0 %}<div class="t-dim">아래 패널에서 작업을 실행하면 실제로 실행된 명령(<span class="t-cmd">$</span>)과 결과가 여기에 쌓입니다.</div>{% endif %}
+    {% for line in terminal %}<div class="{{ line.css }}">{{ line.text }}</div>{% endfor %}
+  </div></div>
+</section>
+
+<section id="panel" class="rp2 rv">
+  <div class="rp2-top">
+    <nav class="tabs2">{% for t in tab_links %}<a class="{{ t.css }}{% if t.active %} on{% endif %}" href="{{ t.href }}">{{ t.label }}</a>{% endfor %}</nav>
+    <form method="post" action="/integrated/refresh"><input type="hidden" name="tab" value="{{ tab_key }}"><button class="rst">↻ 상태 새로고침</button></form>
+  </div>
+  <div class="notice{% if notice.is_none() %} empty{% endif %}">{% if let Some(text) = notice %}{{ text }}{% else %}&nbsp;{% endif %}</div>
+
+  {% if tab_key == "os" %}
+  <div class="cg cg-os os-layout">
+    <div class="os-left">
+      <div class="os-pair">
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">VM 만들기</h4>
+      <div class="cd-note" role="note">프로젝트 <b>{{ project }}</b> · 네트워크 <code>arba-net</code> · 키페어 <code>arba-key</code></div>
+      <form method="post" action="/integrated/os/create">
+        <label class="fld"><span>이름 (소문자·숫자·하이픈)</span><input name="name" value="web-1" required pattern="[a-zA-Z0-9\-]+" maxlength="30"></label>
+        <div class="two">
+          <label class="fld"><span>Flavor</span><select name="flavor">{% for f in flavors %}<option value="{{ f.0 }}">{{ f.1 }}</option>{% endfor %}</select></label>
+          <label class="fld"><span>이미지</span><select name="image">{% for i in images %}<option value="{{ i }}">{{ i }}</option>{% endfor %}</select></label>
+        </div>
+        <div class="chk"><label><input type="checkbox" name="floating" checked> Floating IP 연결 (외부에서 접속)</label></div>
+        <button class="act os"{% if !has_state %} disabled{% endif %}>VM 생성</button>
+        <div class="why-no">Docker·Kubernetes 실습에는 <b>Ubuntu</b> 이미지가 필요합니다. CirrOS는 접속 확인용입니다.</div>
+      </form>
+    </div>
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">VM 직접 만들기</h4>
+      <div class="cd-note" role="note">사양을 직접 정하면 같은 사양이 없을 때 자동으로 만들고 VM을 바로 띄웁니다.</div>
+      <form method="post" action="/integrated/os/create-custom">
+        <label class="fld"><span>이름 (소문자·숫자·하이픈)</span><input name="name" value="web-2" required pattern="[a-zA-Z0-9\-]+" maxlength="30"></label>
+        <div class="two">
+          <label class="fld"><span>vCPU (1~4)</span><input name="vcpus" value="1" required pattern="[0-9]+" maxlength="1"></label>
+          <label class="fld"><span>메모리 MB (256~8192)</span><input name="ram" value="1024" required pattern="[0-9]+" maxlength="4"></label>
+        </div>
+        <div class="two">
+          <label class="fld"><span>디스크 GB (1~100)</span><input name="disk" value="10" required pattern="[0-9]+" maxlength="3"></label>
+          <label class="fld"><span>이미지</span><select name="image">{% for i in images %}<option value="{{ i }}">{{ i }}</option>{% endfor %}</select></label>
+        </div>
+        <label class="fld"><span>CPU 상한 % (선택, vCPU당 10~99)</span><input name="cpu_limit" value="" pattern="[0-9]*" maxlength="2" placeholder="비우면 제한 없음"></label>
+        <div class="chk"><label><input type="checkbox" name="floating" checked> Floating IP 연결 (외부에서 접속)</label></div>
+        <button class="act os"{% if !has_state %} disabled{% endif %}>VM 직접 만들기</button>
+        <div class="why-no">Ubuntu 이미지는 디스크 4GB 이상, K8s 마스터는 vCPU 2·메모리 2GB 이상을 권장합니다.</div>
+      </form>
+    </div>
+      </div>
+    <div class="cd">
+      <h4>컴퓨트 노드 자원 <span class="dimtxt">(할당 기준)</span></h4>
+      <div class="gauge-grid">
+      {% for g in gauges %}
+        <div><b>{{ g.name }}</b>{% if !g.up %} <span class="st-chip s-ERROR">down</span>{% endif %}
+          <div class="lbl"><span>vCPU</span><span>{{ g.vcpu_text }}{% if !g.vcpu_eff.is_empty() %} · <b title="CPU 상한(%)을 반영한, 실제로 쓸 수 있는 vCPU 양">{{ g.vcpu_eff }}</b>{% endif %}</span></div><div class="gauge"><i style="width:{{ g.vcpu_percent }}%"></i></div>
+          <div class="lbl"><span>RAM</span><span>{{ g.ram_text }}</span></div><div class="gauge dk"><i style="width:{{ g.ram_percent }}%"></i></div>
+        </div>
+      {% endfor %}
+      </div>
+    </div>
+    <div class="cd">
+      <h4>VM 목록</h4>
+      {% if servers.len() == 0 %}<div class="dimtxt">아직 VM이 없습니다.</div>{% endif %}
+      <table class="comp vmtable">
+        {% for s in servers %}
+        <tr>
+          <td><a href="{{ s.select_href }}"><b>{{ s.name }}</b></a><br><span class="dimtxt">{{ s.flavor }} · {{ s.image }}</span></td>
+          <td><span class="st-chip s-{{ s.status }}">{{ s.status }}</span></td>
+          <td class="mono">{{ s.address }}{% if s.floating != "" %}<br>🌐 {{ s.floating }}{% endif %}</td>
+          <td class="dimtxt">{{ s.host }}</td>
+          <td class="acts">
+            {% if s.is_shutoff %}<form method="post" action="/integrated/os/vm/{{ s.name }}/start"><button class="mini os">시작</button></form>{% endif %}
+            {% if s.is_active %}<form method="post" action="/integrated/os/vm/{{ s.name }}/stop"><button class="mini os">중지</button></form>{% endif %}
+            <form method="post" action="/integrated/os/vm/{{ s.name }}/delete"><button class="mini danger">삭제</button></form>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">VM 사양 변경</h4>
+      <div class="cd-note" role="note">기존 VM의 vCPU·메모리·디스크·CPU 상한을 바꿉니다. VM이 재부팅되며(몇 분), 디스크는 줄일 수 없습니다. K8s 노드는 그동안 NotReady가 됩니다.</div>
+      <form method="post" action="/integrated/os/resize">
+        <label class="fld"><span>VM</span><select name="name">{% for s in servers %}<option value="{{ s.name }}">{{ s.name }} ({{ s.flavor }})</option>{% endfor %}</select></label>
+        <div class="two">
+          <label class="fld"><span>vCPU (1~4)</span><input name="vcpus" value="2" required pattern="[0-9]+" maxlength="1"></label>
+          <label class="fld"><span>메모리 MB (256~8192)</span><input name="ram" value="2048" required pattern="[0-9]+" maxlength="4"></label>
+        </div>
+        <div class="two">
+          <label class="fld"><span>디스크 GB (1~100)</span><input name="disk" value="10" required pattern="[0-9]+" maxlength="3"></label>
+          <label class="fld"><span>CPU 상한 % (선택, vCPU당 10~99)</span><input name="cpu_limit" value="" pattern="[0-9]*" maxlength="2" placeholder="비우면 제한 없음"></label>
+        </div>
+        <button class="act os"{% if !has_state || servers.len() == 0 %} disabled{% endif %}>사양 변경</button>
+      </form>
+    </div>
+    </div>
+    <div class="os-right">
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">Flavor 만들기</h4>
+      <div class="cd-note" role="note">VM 없이 사양(flavor)만 미리 만들어 둡니다.</div>
+      <form method="post" action="/integrated/os/flavor">
+        <div class="two">
+          <label class="fld"><span>vCPU (1~4)</span><input name="vcpus" value="1" required pattern="[0-9]+" maxlength="1"></label>
+          <label class="fld"><span>메모리 MB (256~8192)</span><input name="ram" value="1024" required pattern="[0-9]+" maxlength="4"></label>
+        </div>
+        <div class="two">
+          <label class="fld"><span>디스크 GB (1~100)</span><input name="disk" value="10" required pattern="[0-9]+" maxlength="3"></label>
+          <label class="fld"><span>CPU 상한 % (선택, vCPU당 10~99)</span><input name="cpu_limit" value="" pattern="[0-9]*" maxlength="2" placeholder="비우면 제한 없음"></label>
+        </div>
+        <button class="act os"{% if !has_state %} disabled{% endif %}>Flavor 만들기</button>
+      </form>
+      <h4>만들어 둔 사양</h4>
+      <table class="comp vmtable flavtable">
+        {% for f in flavor_rows %}
+        <tr><td><b>{{ f.name }}</b><br><span class="dimtxt">{{ f.spec }}{% if f.used_by > 0 %} · VM {{ f.used_by }}대 사용 중{% endif %}</span></td>
+          <td class="acts">{% if f.deletable %}<form method="post" action="/integrated/os/flavor/{{ f.name }}/delete"{% if f.used_by > 0 %} onsubmit="return confirm('VM {{ f.used_by }}대가 쓰는 사양입니다. 지워도 그 VM은 계속 돌지만 이 사양으로 새 VM을 만들거나 사양 변경은 못 합니다. 지울까요?')"{% endif %}><button class="mini danger">삭제</button></form>{% else %}<span class="dimtxt">{% if f.used_by > 0 %}사용 중{% else %}기본{% endif %}</span>{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    </div>
+  </div>
+  {% else if tab_key == "k8s" %}
+  <div class="cg cg-k8s">
+    <div class="cd">
+      <h4>클러스터 구축</h4>
+      {% if k8s_candidates.len() == 0 && !k8s_has_cluster %}
+        <div class="dimtxt">Ubuntu 이미지로 만든 VM(켜짐 + Floating IP)이 필요합니다. 먼저 OpenStack 탭에서 <b>Ubuntu</b> VM을 vCPU 2개 이상 flavor로 만드세요.</div>
+        <fieldset class="preview" disabled><label class="fld"><span>마스터(컨트롤 플레인)</span><select><option>선택할 VM 없음</option></select></label><div class="fld"><span>워커 (여러 개 선택)</span><div class="dimtxt">선택할 VM이 없습니다</div></div><button class="act k8s" disabled>클러스터 구축</button></fieldset>
+      {% else if k8s_candidates.len() == 0 %}
+        <div class="dimtxt">클러스터에 넣을 수 있는 남은 VM이 없습니다.</div>
+      {% else %}
+      <form method="post" action="/integrated/k8s/build">
+        <label class="fld"><span>마스터(컨트롤 플레인)</span><select name="master">{% for c in k8s_candidates %}<option value="{{ c.name }}">{{ c.label }}</option>{% endfor %}</select></label>
+        <div class="fld"><span>추가 컨트롤 플레인 (선택, HA)</span>
+          {% for c in k8s_candidates %}<div class="chk"><label><input type="checkbox" name="cplane" value="{{ c.name }}"> {{ c.label }}</label></div>{% endfor %}
+        </div>
+        <div class="fld"><span>워커 (여러 개 선택)</span>
+          {% for c in k8s_candidates %}<div class="chk"><label><input type="checkbox" name="worker" value="{{ c.name }}"> {{ c.label }}</label></div>{% endfor %}
+        </div>
+        <button class="act k8s"{% if !has_state %} disabled{% endif %}>클러스터 구축</button>
+        <div class="why-no">각 VM에 containerd·kubeadm을 설치하고 <code>kubeadm init</code> → Flannel → <code>kubeadm join</code> 순서로 진행합니다. 10~20분 걸립니다.</div>
+      </form>
+      {% endif %}
+    </div>
+    {% if k8s_has_cluster && k8s_candidates.len() > 0 %}
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">컨트롤 플레인 추가</h4>
+      <div class="cd-note" role="note">이미 만든 클러스터를 지우지 않고 컨트롤 플레인을 더합니다(HA는 총 3개부터 의미가 있습니다). 먼저 클러스터 설정에 공용 접속 주소를 넣은 뒤 join합니다.</div>
+      <form method="post" action="/integrated/k8s/add-cp">
+        <div class="fld"><span>추가할 VM (vCPU 2개 이상)</span>
+          {% for c in k8s_candidates %}<div class="chk"><label><input type="checkbox" name="cplane" value="{{ c.name }}"> {{ c.label }}</label></div>{% endfor %}
+        </div>
+        <button class="act k8s"{% if !has_state %} disabled{% endif %}>컨트롤 플레인 추가</button>
+        <div class="why-no">각 VM에 containerd·kubeadm을 설치하고 <code>kubeadm join --control-plane</code> 을 실행합니다. 몇 분 걸립니다.</div>
+      </form>
+    </div>
+    {% endif %}
+    {% if k8s_has_cluster %}
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">API VIP (kube-vip)</h4>
+      <div class="cd-note" role="note">워커와 kubectl 이 접속할 가상 IP를 컨트롤 플레인 앞에 둡니다. VIP를 가진 CP가 죽으면 다른 CP가 넘겨받습니다. VIP 예약 → API 인증서 재발급 → kube-vip 설치 → 접속 주소 교체 순서로 진행하며, /etc/kubernetes 는 각 CP의 /root 에 백업합니다.</div>
+      {% if k8s_vip != "" %}<div class="why-no">구성됨: <b>{{ k8s_vip }}:6443</b> · 담당 {% if k8s_vip_holder != "" %}<b>{{ k8s_vip_holder }}</b>{% else %}<b>없음</b>{% endif %}</div>{% endif %}
+      {% if k8s_vip_external != "" %}<div class="why-no">외부 접속: <code>https://{{ k8s_vip_external }}:6443</code> — PC의 kubeconfig 에서 <code>server</code> 를 이 주소로 바꿔 씁니다.</div>{% endif %}
+      <form method="post" action="/integrated/k8s/vip">
+        <label class="fld"><span>VIP (내부망의 비어 있는 주소)</span><input name="vip" value="{% if k8s_vip != "" %}{{ k8s_vip }}{% else %}{{ k8s_vip_default }}{% endif %}" required maxlength="15"{% if k8s_vip != "" %} readonly{% endif %}></label>
+        <div class="chk"><label><input type="checkbox" name="fip" value="1" checked> 외부 접속용 Floating IP 붙이기 (6443 포트를 엽니다)</label></div>
+        <div class="chk"><label><input type="checkbox" name="lb" value="1"> 부하 분산 켜기 (끄면 장애 대비만)</label></div>
+        <div class="chk"><label><input type="checkbox" name="confirm" value="1" required> 접속 주소가 바뀌고 API 서버가 재시작되는 것을 확인했습니다</label></div>
+        <button class="act k8s"{% if !has_state %} disabled{% endif %}>{% if k8s_vip != "" %}VIP 다시 적용{% else %}VIP 구성{% endif %}</button>
+        <div class="why-no">5~10분 걸립니다. CP를 새로 추가했다면 다시 적용하세요.</div>
+      </form>
+    </div>
+    {% endif %}
+    <div class="cd" style="grid-column:span 2">
+      <h4>노드</h4>
+      {% if k8s_nodes.len() == 0 %}<div class="dimtxt">{% if k8s_has_cluster %}노드 정보를 읽는 중입니다.{% else %}클러스터가 아직 없습니다.{% endif %}</div>{% endif %}
+      <table class="comp vmtable">{% for n in k8s_nodes %}<tr><td><b>{{ n.name }}</b></td><td class="dimtxt">{{ n.role }}</td><td><span class="st-chip s-{{ n.status }}">{{ n.status }}</span></td></tr>{% endfor %}</table>
+    </div>
+    {% if k8s_has_cluster %}
+    <div class="cd">
+      <h4>앱 배포</h4>
+      <form method="post" action="/integrated/k8s/deploy">
+        <label class="fld"><span>이름</span><input name="name" value="web" required pattern="[a-z][a-z0-9\-]*" maxlength="40"></label>
+        <label class="fld"><span>이미지</span><input name="image" value="nginx:alpine" required maxlength="100"></label>
+        <label class="fld"><span>Pod 개수 (1~10)</span><input name="replicas" value="2" required pattern="[0-9]+" maxlength="2"></label>
+        <button class="act k8s">배포 (NodePort)</button>
+        <div class="why-no">배포 후 터미널에 NodePort가 표시됩니다. 접속: <code>http://{{ k8s_master_ip }}:NodePort</code></div>
+      </form>
+    </div>
+    <div class="cd" style="grid-column:span 2">
+      <h4>앱과 Pod</h4>
+      {% if k8s_apps.len() == 0 %}<div class="dimtxt">배포된 앱이 없습니다.</div>{% endif %}
+      {% for app in k8s_apps %}
+      <div class="acts" style="margin:6px 0"><b>{{ app.name }}</b> <span class="dimtxt">{{ app.ready }}/{{ app.total }} Running</span>
+        <form method="post" action="/integrated/k8s/scale" class="inl"><input type="hidden" name="name" value="{{ app.name }}"><input name="replicas" value="{{ app.total }}" size="2" pattern="[0-9]+" maxlength="2"><button class="mini k8s">개수 변경</button></form>
+        <form method="post" action="/integrated/k8s/delete-app/{{ app.name }}"><button class="mini danger">앱 삭제</button></form>
+      </div>
+      {% endfor %}
+      <table class="comp vmtable">{% for p in k8s_pods %}<tr><td class="mono">{{ p.name }}</td><td><span class="st-chip s-{{ p.phase }}">{{ p.phase }}</span></td><td class="dimtxt">{{ p.node }}</td><td class="acts">{% if p.deletable %}<form method="post" action="/integrated/k8s/delete-pod/{{ p.name }}"><button class="mini danger">Pod 삭제</button></form>{% endif %}</td></tr>{% endfor %}</table>
+      <div class="why-no">Pod를 지워 보세요. Deployment가 부족한 개수를 알아서 다시 만듭니다(자가 치유).</div>
+    </div>
+    {% endif %}
+  </div>
+  {% else if tab_key == "docker" %}
+  <div class="cg cg-dk">
+    <div class="cd dk-wide">
+      <h4 class="hasnote" tabindex="0">Dockerfile 만들기 (저장소 읽기)</h4>
+      <div class="cd-note" role="note">GitHub 저장소를 읽어 프로젝트 종류를 알아내고 Dockerfile 초안을 만듭니다. 초안을 확인·수정한 뒤 저장소에 넣으면 GitHub Actions 가 이미지를 빌드해 ghcr.io 에 올립니다. 올라간 이미지는 아래 도커 노드나 Kubernetes 에 배포할 수 있습니다.</div>
+      <form method="post" action="/integrated/docker/gen/scan" class="inl">
+        <label class="fld"><span>저장소 (소유자/이름)</span><input name="repo" value="{{ gh_repo }}" placeholder="kr-arba-ai/cic-k8s-test" required maxlength="140"></label>
+        <button class="act dk">저장소 읽기</button>
+      </form>
+      {% if let Some(d) = dk_draft %}
+      <div class="why-no">감지: <b>{{ d.label }}</b> · 저장소 <code>{{ d.repo }}</code></div>
+      <form method="post" action="/integrated/docker/gen/commit">
+        <textarea name="dockerfile" class="dk-area mono" rows="16" spellcheck="false" maxlength="20000">{{ d.dockerfile }}</textarea>
+        <div class="inl">
+          <label class="fld"><span>앱 포트(참고)</span><input name="port" value="{{ d.port }}" pattern="[0-9]+" maxlength="5"></label>
+          <label class="chk"><input type="checkbox" name="overwrite" value="1"> 이미 있는 파일 덮어쓰기</label>
+          <button class="act dk">저장소에 넣기 (빌드 시작)</button>
+        </div>
+        <div class="why-no">Dockerfile · .dockerignore · .github/workflows/build.yml 을 main 에 커밋합니다. 이미 있는 파일은 덮어쓰기를 켜지 않으면 건너뜁니다.</div>
+      </form>
+      {% endif %}
+    </div>
+    {% if docker_vms.len() == 0 %}
+    <div class="cd soon"><h4>Docker</h4><p>Ubuntu 이미지로 만든 VM(켜짐 + Floating IP)이 필요합니다. OpenStack 탭에서 <b>Ubuntu</b> VM을 만드세요.</p>
+      <fieldset class="preview" disabled><button class="act dk" disabled>Docker 설치</button><div class="inl"><label class="fld"><span>이름</span><input value="web"></label><label class="fld"><span>이미지</span><input value="nginx:alpine"></label><label class="fld"><span>호스트 포트</span><input value="8080"></label><button class="act dk" disabled>컨테이너 실행</button></div></fieldset></div>
+    {% endif %}
+    {% for vm in docker_vms %}
+    <div class="cd{% if vm.installed %} dk-live{% endif %}">
+      <h4>{{ vm.name }} <span class="dimtxt mono">🌐 {{ vm.floating }}</span>
+        {% if !vm.reachable %}<span class="st-chip s-BUILD">접속 대기</span>{% else if vm.installed %}<span class="st-chip s-ACTIVE">Docker 설치됨</span>{% else %}<span class="st-chip s-SHUTOFF">Docker 없음</span>{% endif %}</h4>
+      {% if vm.reachable && !vm.installed %}
+      <form method="post" action="/integrated/docker/install"><input type="hidden" name="vm" value="{{ vm.name }}"><button class="act dk"{% if !has_state %} disabled{% endif %}>Docker 설치</button></form>
+      <div class="why-no">공식 Docker apt 저장소를 추가하고 docker-ce를 설치한 뒤 hello-world로 확인합니다.</div>
+      {% endif %}
+      {% if vm.installed %}
+      <form method="post" action="/integrated/docker/run" class="inl">
+        <input type="hidden" name="vm" value="{{ vm.name }}">
+        <label class="fld"><span>이름</span><input name="name" value="web" required pattern="[a-z0-9][a-z0-9_\-]*" maxlength="40"></label>
+        <label class="fld"><span>이미지</span><input name="image" value="nginx:alpine" required maxlength="100"></label>
+        <label class="fld"><span>호스트 포트</span><input name="port" value="8080" required pattern="[0-9]+" maxlength="5"></label>
+        <button class="act dk">컨테이너 실행</button>
+      </form>
+      {% if gh_image != "" %}
+      <form method="post" action="/integrated/docker/gh-run" class="inl">
+        <input type="hidden" name="vm" value="{{ vm.name }}">
+        <label class="fld"><span>이름</span><input name="name" value="{{ gh_app }}" required pattern="[a-z0-9][a-z0-9_\-]*" maxlength="40"></label>
+        <label class="fld"><span>호스트 포트</span><input name="port" value="8080" required pattern="[0-9]+" maxlength="5"></label>
+        <label class="fld"><span>컨테이너 포트</span><input name="container_port" value="{{ dk_port }}" required pattern="[0-9]+" maxlength="5"></label>
+        <button class="act dk">GitHub 이미지로 실행</button>
+      </form>
+      <div class="why-no"><code>{{ gh_image }}:latest</code> 를 gh 토큰으로 받아 실행합니다(이미 같은 이름이 있으면 새 이미지로 교체).</div>
+      {% endif %}
+      <details class="dk-del">
+        <summary>Docker 삭제…</summary>
+        <form method="post" action="/integrated/docker/uninstall">
+          <input type="hidden" name="vm" value="{{ vm.name }}">
+          <label class="chk"><input type="checkbox" name="data" value="1"> 컨테이너·이미지 데이터(/var/lib/docker)도 삭제</label>
+          <label class="chk"><input type="checkbox" required> 실행 중인 컨테이너가 모두 멈춥니다. 확인했습니다</label>
+          <button class="act danger">Docker 삭제</button>
+        </form>
+        <div class="why-no">Kubernetes 노드는 containerd 를 함께 쓰므로 Docker 만 지우고 containerd 는 남깁니다.</div>
+      </details>
+      <table class="comp vmtable">
+        {% for c in vm.containers %}
+        <tr><td><b>{{ c.name }}</b><br><span class="dimtxt">{{ c.image }}</span></td><td><span class="st-chip s-{% if c.running %}ACTIVE{% else %}SHUTOFF{% endif %}">{{ c.status }}</span></td>
+          <td class="mono">{% if c.url != "" %}<a href="{{ c.url }}" target="_blank" rel="noopener">{{ c.url }}</a>{% endif %}</td>
+          <td class="acts">
+            {% if c.running %}<form method="post" action="/integrated/docker/container/{{ vm.name }}/{{ c.name }}/stop"><button class="mini dk">중지</button></form>{% else %}<form method="post" action="/integrated/docker/container/{{ vm.name }}/{{ c.name }}/start"><button class="mini dk">시작</button></form>{% endif %}
+            <form method="post" action="/integrated/docker/container/{{ vm.name }}/{{ c.name }}/rm"><button class="mini danger">삭제</button></form>
+          </td></tr>
+        {% endfor %}
+      </table>
+      {% if vm.containers.len() == 0 %}<div class="dimtxt">실행 중인 컨테이너가 없습니다.</div>{% endif %}
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else if tab_key == "lb" %}
+  <div class="cg cg-lb">
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">{% if lb.nodes.len() == 0 %}HAProxy 구성{% else %}HAProxy 다시 구성{% endif %}</h4>
+      <div class="cd-note" role="note">고른 VM 에 haproxy 를 설치하고 하위 서버로 요청을 번갈아 나눠 줍니다. 2대를 고르면 keepalived 로 VIP 를 두어, 담당 서버가 죽으면 다른 서버가 넘겨받습니다.</div>
+      {% if lb.choices.len() == 0 %}
+        <div class="dimtxt">Ubuntu 이미지로 만든 VM(켜짐 + Floating IP)이 필요합니다. 먼저 OpenStack 탭에서 만드세요.</div>
+      {% else %}
+      <form method="post" action="/integrated/lb/setup">
+        <div class="two">
+          <label class="fld"><span>HAProxy 1 (평소 담당)</span><select name="lb1">{% for c in lb.choices %}<option value="{{ c.name }}"{% if c.first %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>
+          <label class="fld"><span>HAProxy 2 (대기)</span><select name="lb2"><option value="">없음 (1대로 구성)</option>{% for c in lb.choices %}<option value="{{ c.name }}"{% if c.second %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>
+        </div>
+        <label class="fld"><span>VIP (2대일 때, 내부망의 비어 있는 주소)</span><input name="vip" value="{% if lb.vip != "" %}{{ lb.vip }}{% else %}{{ lb.vip_default }}{% endif %}" maxlength="15"{% if lb.vip != "" %} readonly{% endif %}></label>
+        <div class="two">
+          <label class="fld"><span>접속 받는 포트</span><input name="listen" value="{{ lb.listen }}" required pattern="[0-9]+" maxlength="5"></label>
+          <label class="fld"><span>하위 서버 포트</span><input name="port" value="{{ lb.port }}" required pattern="[0-9]+" maxlength="5"></label>
+        </div>
+        <div class="fld"><span>하위 서버</span>
+          {% for s in lb.servers %}<div class="chk"><label><input type="checkbox" name="backend" value="{{ s.name }}"{% if s.checked %} checked{% endif %}> {{ s.name }} <span class="dimtxt mono">{{ s.address }}</span></label></div>{% endfor %}
+        </div>
+        <div class="chk"><label><input type="checkbox" name="web" value="1" checked> 웹 서버가 없는 하위 서버에 시험용 nginx 설치 (80 포트)</label></div>
+        <div class="chk"><label><input type="checkbox" name="fip" value="1" checked> VIP 에 외부 접속용 Floating IP 붙이기</label></div>
+        <button class="act lb"{% if !has_state %} disabled{% endif %}>HAProxy 구성</button>
+        <div class="why-no">3~5분 걸립니다. 접속 받는 포트는 기본 보안 그룹에서 엽니다.</div>
+      </form>
+      {% endif %}
+    </div>
+    <div class="cd">
+      <h4>상태</h4>
+      {% if lb.nodes.len() == 0 %}<div class="dimtxt">설치된 HAProxy 가 없습니다.</div>{% else %}
+      {% if lb.vip != "" %}<div class="why-no">VIP <b>{{ lb.vip }}</b>{% if lb.vip_external != "" %} · 외부 <code>{{ lb.vip_external }}</code>{% endif %}</div>{% endif %}
+      {% if lb.url != "" %}<div class="why-no">접속: <a href="{{ lb.url }}" target="_blank" rel="noopener">{{ lb.url }}</a></div>{% endif %}
+      <table class="comp vmtable">{% for n in lb.nodes %}<tr><td><b>{{ n.name }}</b><br><span class="dimtxt mono">🌐 {{ n.floating }}</span></td><td>{% if n.active %}<span class="st-chip s-ACTIVE">동작 중</span>{% else %}<span class="st-chip s-ERROR">멈춤</span>{% endif %}</td><td class="dimtxt">{{ n.role }}</td></tr>{% endfor %}</table>
+      <details class="dk-del">
+        <summary>HAProxy 삭제…</summary>
+        <form method="post" action="/integrated/lb/remove">
+          <label class="chk"><input type="checkbox" name="confirm" value="1" required> 부하분산이 끊깁니다. VIP 와 그 Floating IP 도 지웁니다</label>
+          <button class="act danger">HAProxy 삭제</button>
+        </form>
+        <div class="why-no">VM 과 하위 서버는 남깁니다.</div>
+      </details>
+      {% endif %}
+    </div>
+    {% if lb.nodes.len() > 0 %}
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">하위 서버 등록·제외</h4>
+      <div class="cd-note" role="note">체크한 VM 만 하위 서버로 남깁니다. 모든 HAProxy 에 같은 설정을 적용합니다.</div>
+      <form method="post" action="/integrated/lb/backends">
+        <table class="comp vmtable">{% for s in lb.servers %}<tr><td><label class="chk"><input type="checkbox" name="backend" value="{{ s.name }}"{% if s.checked %} checked{% endif %}> <b>{{ s.name }}</b></label></td><td class="mono">{{ s.address }}</td><td>{% if s.status != "" %}<span class="st-chip {{ s.css }}">{{ s.status }}</span>{% endif %}</td></tr>{% endfor %}</table>
+        <label class="fld"><span>하위 서버 포트</span><input name="port" value="{{ lb.port }}" required pattern="[0-9]+" maxlength="5"></label>
+        <div class="chk"><label><input type="checkbox" name="web" value="1" checked> 웹 서버가 없는 하위 서버에 시험용 nginx 설치 (80 포트)</label></div>
+        <button class="act lb">적용</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="cg cg-gh">
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">저장소 연결</h4>
+      <div class="cd-note" role="note">이 PC에 로그인된 gh 로 GitHub 에 접속합니다. 토큰을 따로 입력하거나 저장하지 않습니다.</div>
+      <form method="post" action="/integrated/gh/repo">
+        <label class="fld"><span>저장소 (소유자/이름)</span><input name="repo" value="{{ gh_repo }}" placeholder="kr-arba-ai/cic-k8s-test" required maxlength="140"></label>
+        <button class="act gh">{% if gh_repo == "" %}연결{% else %}저장소 바꾸기{% endif %}</button>
+      </form>
+      {% if gh_repo != "" %}<div class="why-no">연결됨: <a href="{{ gh_repo_url }}" target="_blank" rel="noopener">{{ gh_repo }}</a> · 이미지 <code>{{ gh_image }}</code></div>{% endif %}
+    </div>
+    <div class="cd" style="grid-column:span 2">
+      <h4 class="hasnote" tabindex="0">이미지 빌드 (GitHub Actions)</h4>
+      <div class="cd-note" role="note">코드를 push 하면 자동으로 빌드되어 ghcr.io 에 올라갑니다. 아래 버튼은 push 없이 같은 빌드를 직접 시작합니다.</div>
+      {% if gh_repo == "" %}
+        <div class="dimtxt">먼저 왼쪽에서 저장소를 연결하세요.</div>
+      {% else %}
+        <div class="acts" style="display:flex;gap:8px;margin-bottom:8px">
+          <form method="post" action="/integrated/gh/build"><button class="mini gh">빌드 실행</button></form>
+          <form method="post" action="/integrated/gh/refresh"><button class="mini">목록 새로고침</button></form>
+          <a class="mini" href="{{ gh_pkg_url }}" target="_blank" rel="noopener">패키지 보기 ↗</a>
+        </div>
+        {% if gh_error != "" %}<div class="dimtxt">빌드 목록을 읽지 못했습니다: {{ gh_error }}</div>{% endif %}
+        {% if gh_runs.len() == 0 && gh_error == "" %}<div class="dimtxt">{% if gh_fetching %}빌드 목록을 읽는 중입니다.{% else %}아직 빌드가 없습니다.{% endif %}</div>{% endif %}
+        <table class="comp vmtable">{% for r in gh_runs %}<tr><td><a href="{{ r.url }}" target="_blank" rel="noopener"><b>{{ r.title }}</b></a><br><span class="dimtxt">{{ r.sha }} · {{ r.when }}</span></td><td><span class="st-chip {{ r.css }}">{{ r.label }}</span></td></tr>{% endfor %}</table>
+      {% endif %}
+    </div>
+    <div class="cd">
+      <h4 class="hasnote" tabindex="0">클러스터에 배포</h4>
+      <div class="cd-note" role="note">ghcr.io 의 최신(latest) 비공개 이미지로 앱을 배포합니다. 이미 있으면 새 이미지로 갱신합니다. 이미지를 받는 Secret 은 gh 토큰으로 자동으로 만들며 화면에는 표시하지 않습니다.</div>
+      {% if gh_repo == "" %}
+        <div class="dimtxt">먼저 저장소를 연결하세요.</div>
+      {% else if !k8s_has_cluster %}
+        <div class="dimtxt">Kubernetes 클러스터가 있어야 배포할 수 있습니다.</div>
+      {% else %}
+      <form method="post" action="/integrated/gh/deploy">
+        <label class="fld"><span>앱 이름</span><input name="name" value="{{ gh_app }}" required pattern="[a-z][a-z0-9\-]*" maxlength="40"></label>
+        <div class="two">
+          <label class="fld"><span>Pod 개수 (1~10)</span><input name="replicas" value="2" required pattern="[0-9]+" maxlength="2"></label>
+          <label class="fld"><span>컨테이너 포트</span><input name="port" value="80" required pattern="[0-9]+" maxlength="5"></label>
+        </div>
+        <button class="act gh"{% if !has_state %} disabled{% endif %}>배포 / 새 이미지로 갱신</button>
+        <div class="why-no">접속: <code>http://{{ k8s_master_ip }}:NodePort</code> (포트는 터미널에 표시)</div>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

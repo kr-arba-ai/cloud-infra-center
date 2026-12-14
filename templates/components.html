@@ -1,0 +1,69 @@
+{# 페이지들이 공유하는 조각(매크로). 스크립트는 쓰지 않는다. #}
+
+{% macro sidebar(nav) %}
+<aside id="side">
+  <a class="brand" href="/" style="text-decoration:none;color:inherit"><i>☁</i><div>클라우드 인프라<br>구축 센터<small>Cloud Infra Build Center</small></div></a>
+  <nav class="nav" id="nav">
+    {% for section in nav %}
+    <div class="nav-g">{{ section.title }}</div>
+    {% for link in section.links %}<a class="{{ link.css }}" href="{{ link.path }}"><span class="dot"></span>{{ link.label }}</a>
+    {% endfor %}{% endfor %}
+  </nav>
+</aside>
+{% endmacro %}
+
+{# 상단 소개 영역. accent: "", "os", "dk", "k8" #}
+{% macro hero(accent, chip_class, chip, title, lead) %}
+<div class="hero {{ accent }} rv"><span class="chip {{ chip_class }}">{{ chip }}</span><h1 style="margin-top:10px">{{ title }}</h1><p class="lead" style="margin-bottom:0">{{ lead }}</p></div>
+{% endmacro %}
+
+{# 솔루션 안에서 안내 / 구축 / 관리 페이지를 오가는 탭. active: "", "/build", "/manage" #}
+{% macro tabs(base, active, manage_label) %}
+<div class="tabs rv">
+  <a href="{{ base }}" class="{% if active == "" %}on{% endif %}">안내 · 정보</a>
+  <a href="{{ base }}/build" class="{% if active == "/build" %}on{% endif %}">구축 가이드</a>
+  <a href="{{ base }}/manage" class="{% if active == "/manage" %}on{% endif %}">{{ manage_label }}</a>
+</div>
+{% endmacro %}
+
+{# 구축 단계 타임라인. 상단 칩은 각 단계로 이동하는 앵커다. #}
+{% macro steps(steps, accent) %}
+<div class="flowbar rv">
+  {% for step in steps %}<a class="fb" href="#step-{{ loop.index }}">{{ loop.index }}. {{ step.short }}</a>{% endfor %}
+</div>
+<div class="tl" style="--accent:{{ accent }}">
+  {% for step in steps %}
+  <div class="step rv" id="step-{{ loop.index }}">
+    <div class="num">{{ loop.index }}</div>
+    <div class="card">
+      <h3>{{ step.title }}</h3>
+      <div class="meta"><span class="chip c-gray">⏱ {{ step.time }}</span></div>
+      <p>{{ step.description }}</p>
+      <div class="why"><b>왜 필요한가?</b> {{ step.why }}</div>
+      <div class="code">{% for command in step.commands %}{% if command.starts_with("#") %}<span class="c">{{ command }}</span>{% else %}<span class="p">$ </span>{{ command }}{% endif %}
+{% endfor %}</div>
+      {% if let Some(warning) = step.warning %}<div class="warn">⚠ 자주 하는 실수 · {{ warning }}</div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# 용어 카드 목록 #}
+{% macro term_cards(terms, columns) %}
+<div class="grid {{ columns }} rv">
+  {% for term in terms %}<div class="card" style="padding:16px"><b>{{ term.name }}</b><p style="font-size:13.5px">{{ term.meaning }}</p></div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# 목적별 명령어 표 #}
+{% macro command_table(rows) %}
+<div class="card rv" style="padding:8px 14px">
+  <table class="comp">
+    <tr><th style="width:170px">하고 싶은 일</th><th>명령어</th></tr>
+    {% for row in rows %}<tr><td><b>{{ row.purpose }}</b></td><td class="mono" style="font-size:12.5px;word-break:break-all">{{ row.command }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endmacro %}

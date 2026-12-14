@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "components.html" as c %}
+{% block content %}
+{% call c::hero("k8", "c-k8", "클러스터 운영", "스케일과 자가치유가 일어나는 방식", "Pod가 죽으면 컨트롤러가 곧바로 새로 만듭니다. 아래 그림은 이 과정을 반복해서 보여줍니다.") %}{% endcall %}
+{% call c::tabs("/k8s", "/manage", "클러스터 운영") %}{% endcall %}
+
+<h2 class="rv">① 자가치유 <span class="tag">Pod 하나가 사라지고 새로 생기는 과정</span></h2>
+<div class="card rv">
+  <div class="grid g2">
+    <div class="wk"><b>worker-1</b><div style="margin-top:8px;min-height:50px"><span class="pod">web-1</span><span class="pod heal-die">web-2</span><span class="pod heal-born">web-4</span></div></div>
+    <div class="wk"><b>worker-2</b><div style="margin-top:8px;min-height:50px"><span class="pod">web-3</span></div></div>
+  </div>
+  <div class="code"><span class="p">$ </span>kubectl delete pod web-2
+<span class="c"># ReplicaSet 컨트롤러: 현재 2 ≠ 원하는 3 → 새 Pod(web-4) 생성</span></div>
+</div>
+
+<h2 class="rv">② 스케일 <span class="tag">replicas 값만 바꾸면 Pod 수가 맞춰집니다</span></h2>
+<div class="card rv">
+  <div class="grid g2">
+    <div class="wk"><b>replicas: 2</b><div style="margin-top:8px"><span class="pod">web-1</span><span class="pod">web-2</span></div></div>
+    <div class="wk"><b>replicas: 5 (kubectl scale)</b><div style="margin-top:8px"><span class="pod">web-1</span><span class="pod">web-2</span><span class="pod" style="animation-delay:.2s">web-3</span><span class="pod" style="animation-delay:.4s">web-4</span><span class="pod" style="animation-delay:.6s">web-5</span></div></div>
+  </div>
+</div>
+
+<h2 class="rv">③ 자주 쓰는 kubectl</h2>
+{% call c::command_table(commands) %}{% endcall %}
+
+<div class="card rv" style="margin-top:26px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>직접 해보고 싶다면</b><p style="font-size:14px;margin:2px 0 0">통합 구축 콘솔의 Kubernetes 탭에서 VM 위에 실제 클러스터를 만듭니다.</p></div><a class="btn k8" href="/integrated">통합 구축 콘솔으로 →</a></div>
+{% endblock %}

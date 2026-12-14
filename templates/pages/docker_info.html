@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "components.html" as c %}
+{% block content %}
+{% call c::hero("dk", "c-dk", "Docker", "Docker — 앱을 어디서나 똑같이 실행하는 컨테이너", "앱과 실행에 필요한 모든 것을 이미지로 묶어 두면, 어떤 서버에서든 같은 방식으로 실행됩니다.") %}{% endcall %}
+{% call c::tabs("/docker", "", "이미지 · 컨테이너 운영") %}{% endcall %}
+
+<h2 class="rv">① 가상머신 vs 컨테이너</h2>
+<div class="card rv"><div class="vsbox">
+  <div class="col"><b>가상머신 (VM)</b><div class="stk" style="margin-top:8px">
+    <div style="background:#e2e8f0">하드웨어</div><div style="background:#fecdd3;animation-delay:.2s">하이퍼바이저</div>
+    <div style="background:#fff0f0;animation-delay:.4s">게스트 OS ×3 (무거움)</div><div style="background:#fff;border:1px solid var(--line);animation-delay:.6s">앱 A · B · C</div></div><span class="chip c-os">부팅 수십 초 · GB 단위</span></div>
+  <div style="font-size:30px;align-self:center">⚔</div>
+  <div class="col"><b>컨테이너</b><div class="stk" style="margin-top:8px">
+    <div style="background:#e2e8f0">하드웨어</div><div style="background:#cbd5e1;animation-delay:.2s">호스트 OS (커널 공유)</div>
+    <div style="background:#bfdbfe;animation-delay:.4s">Docker Engine</div><div style="background:#fff;border:1px solid var(--line);animation-delay:.6s">앱 A · B · C (가벼움)</div></div><span class="chip c-dk">시작 1초 · MB 단위</span></div>
+</div></div>
+
+<h2 class="rv">② 핵심 개념 관계</h2>
+<div class="card rv"><div class="seq">
+  <span class="sq">Dockerfile</span><span class="ar">— build →</span><span class="sq">Image (레이어)</span><span class="ar">— push →</span><span class="sq">Registry</span><span class="ar">— pull →</span><span class="sq">Image</span><span class="ar">— run →</span><span class="sq on" style="background:var(--dk);border-color:var(--dk)">Container</span></div>
+  <div class="why" style="--accent:#2088f0"><b>비유</b> 이미지는 "붕어빵 틀", 컨테이너는 "구워진 붕어빵"입니다. 틀 하나로 여러 개를 구울 수 있습니다.</div></div>
+
+<h2 class="rv">③ 자주 쓰는 용어</h2>
+{% call c::term_cards(terms, "g4") %}{% endcall %}
+
+<div class="foot">📚 공식 문서 기준 · 확인일 2026-12-08 · <a href="https://docs.docker.com/" target="_blank" rel="noopener">Docker Docs</a> · <a href="https://docs.docker.com/engine/install/ubuntu/" target="_blank" rel="noopener">Engine 설치</a></div>
+{% endblock %}

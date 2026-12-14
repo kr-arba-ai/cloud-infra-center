@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero rv"><span class="chip c-gray">전체 그림</span><h1 style="margin-top:10px">서버 한 대에서 앱 한 개까지,<br>클라우드가 쌓이는 과정을 눈으로 배웁니다</h1><p class="lead" style="margin-bottom:0">OpenStack이 서버를 VM으로 쪼개 주고, 그 VM들을 Kubernetes가 한 클러스터로 묶고, 그 위에서 Docker 컨테이너가 앱을 실행합니다. 아래 그림은 이 세 솔루션이 어떻게 겹쳐지는지 보여줍니다.</p></div>
+
+<h2 class="rv">① 인프라 계층 구조 <span class="tag">아래에서 위로 쌓입니다</span></h2>
+<div class="card rv"><div class="stack">
+  <div class="layer l4"><div class="ic">🐳</div><div><b>Docker 컨테이너 — 앱 실행 단위</b><span>이미지를 격리된 프로세스로 실행 · 가볍고 빠름</span></div><div class="mini"><i></i><i></i><i></i></div></div>
+  <div class="arrow-up">▲ 컨테이너를 배치·확장·복구</div>
+  <div class="layer l3"><div class="ic">☸</div><div><b>Kubernetes — 컨테이너 오케스트레이션</b><span>여러 VM을 하나의 클러스터로 묶어 스케줄링·자가치유</span></div><div class="mini"><i></i><i></i><i></i></div></div>
+  <div class="arrow-up">▲ VM 위에 클러스터 구성</div>
+  <div class="layer l2"><div class="ic">☁</div><div><b>OpenStack — IaaS 클라우드</b><span>물리 서버를 VM·네트워크·스토리지로 나눠 제공</span></div><div class="mini"><i></i><i></i><i></i></div></div>
+  <div class="arrow-up">▲ 하이퍼바이저(KVM)로 가상화</div>
+  <div class="layer l1"><div class="ic">🖥</div><div><b>물리 서버 · 네트워크 · 디스크</b><span>컨트롤러 1대 + 컴퓨트 N대</span></div><div class="mini"><i></i><i></i><i></i></div></div>
+</div></div>
+
+<h2 class="rv">② 세 솔루션 한눈에 비교</h2>
+<div class="card rv"><table class="comp">
+  <tr><th></th><th>OpenStack</th><th>Kubernetes</th><th>Docker</th></tr>
+  <tr><td><b>역할</b></td><td>VM·네트워크 자원 풀 제공 (IaaS)</td><td>컨테이너 대규모 운영 자동화</td><td>컨테이너 빌드·실행</td></tr>
+  <tr><td><b>관리 단위</b></td><td>서버(VM), 네트워크, 볼륨</td><td>Pod, Deployment, Service</td><td>이미지, 컨테이너</td></tr>
+  <tr><td><b>구축 난이도</b></td><td>★★★★★ (수 시간)</td><td>★★★ (30분~1시간)</td><td>★ (5분)</td></tr>
+  <tr><td><b>이 사이트의 비중</b></td><td>구축 후 <b>노드·VM 관리</b> 중심</td><td>구축 + 스케일/자가치유 이해</td><td>구축 + 이미지/컨테이너 운영 이해</td></tr>
+</table></div>
+
+<h2 class="rv">③ 권장 학습 로드맵</h2>
+<div class="road rv">
+  <a class="st" href="/docker"><div class="n">1</div><b>Docker 개념</b><p style="font-size:13px">컨테이너가 무엇인지</p></a>
+  <a class="st" href="/k8s"><div class="n">2</div><b>Kubernetes 개념</b><p style="font-size:13px">여러 컨테이너 운영</p></a>
+  <a class="st" href="/openstack"><div class="n">3</div><b>OpenStack 개념</b><p style="font-size:13px">VM 클라우드</p></a>
+  <a class="st" href="/openstack/manage"><div class="n">4</div><b>VM 관리 이해</b><p style="font-size:13px">노드·VM 수명주기</p></a>
+  <a class="st" href="/integrated"><div class="n">5</div><b>통합 구축</b><p style="font-size:13px">실제 클라우드에서 실행</p></a>
+</div>
+
+<h2 class="rv">④ 바로가기</h2>
+<div class="grid g3 rv">
+  <a class="card" href="/openstack"><span class="chip c-os">OpenStack</span><h3 style="margin-top:10px">서비스 맵 · 구축 · VM 관리</h3><p style="font-size:14px">Keystone·Nova·Neutron이 서로 어떻게 호출하는지</p></a>
+  <a class="card" href="/docker"><span class="chip c-dk">Docker</span><h3 style="margin-top:10px">이미지 레이어 · 컨테이너</h3><p style="font-size:14px">Dockerfile이 이미지가 되고 컨테이너가 되는 과정</p></a>
+  <a class="card" href="/k8s"><span class="chip c-k8">Kubernetes</span><h3 style="margin-top:10px">컨트롤 플레인 · 자가치유</h3><p style="font-size:14px">Pod가 죽으면 어떻게 되살아나는지</p></a>
+</div>
+{% endblock %}

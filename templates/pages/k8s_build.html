@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% import "components.html" as c %}
+{% block content %}
+{% call c::hero("k8", "c-k8", "구축 가이드", "kubeadm으로 Kubernetes 클러스터 만들기", "공식 kubeadm 절차 순서: 사전설정 → 런타임 → 도구 → init → CNI → join.") %}{% endcall %}
+{% call c::tabs("/k8s", "/build", "클러스터 운영") %}{% endcall %}
+{% call c::steps(steps, "#4f5bd5") %}{% endcall %}
+<div class="foot">📚 공식 문서 기준 · 확인일 2026-12-08 · <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/" target="_blank" rel="noopener">kubeadm으로 클러스터 만들기</a></div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "components.html" as c %}
+{% block content %}
+{% call c::hero("os", "c-os", "OpenStack", "OpenStack — 서버를 클라우드로 만드는 IaaS", "여러 대의 물리 서버를 하나의 자원 풀로 묶고, 사용자가 필요할 때 VM·네트워크·디스크를 셀프서비스로 만들 수 있게 하는 오픈소스 플랫폼입니다.") %}{% endcall %}
+{% call c::tabs("/openstack", "", "노드 · VM 관리") %}{% endcall %}
+
+<h2 class="rv">① 서비스 맵 <span class="tag">점선은 API 요청 흐름</span></h2>
+<div class="grid g2 rv">
+  <div class="card svc-wrap">
+    <svg viewBox="0 0 600 380" role="img" aria-label="OpenStack 서비스 맵">
+      {% for node in nodes %}<line class="flowline" x1="300" y1="190" x2="{{ node.x }}" y2="{{ node.y }}" stroke="#e8484f" stroke-width="2" opacity=".55" style="animation-delay:{{ node.delay }}s"/>{% endfor %}
+      <circle cx="300" cy="190" r="42" fill="#e8484f" opacity=".12"><animate attributeName="r" values="40;54;40" dur="2.4s" repeatCount="indefinite"/></circle>
+      <circle cx="300" cy="190" r="34" fill="#e8484f"/><text x="300" y="195" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">API 버스</text>
+      {% for node in nodes %}<g class="pop" style="animation-delay:{{ node.delay }}s;transform-origin:{{ node.x }}px {{ node.y }}px"><rect x="{{ node.rect_x }}" y="{{ node.rect_y }}" width="92" height="48" rx="12" fill="#fff" stroke="#f4b6b9" stroke-width="1.5"/><text x="{{ node.x }}" y="{{ node.label_y }}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">{{ node.name }}</text><text x="{{ node.x }}" y="{{ node.role_y }}" text-anchor="middle" font-size="10.5" fill="#64748b">{{ node.role }}</text></g>{% endfor %}
+    </svg>
+  </div>
+  <div class="card">
+    <h3>핵심 서비스 6가지</h3>
+    <table class="comp">{% for node in nodes %}<tr><td><b>{{ node.name }}</b></td><td>{{ node.role }}</td></tr>{% endfor %}</table>
+    <div class="why" style="--accent:#e8484f"><b>기억하기</b> 모든 서비스는 Keystone에서 토큰을 받아 서로를 호출합니다. 그래서 Keystone이 가운데에 있습니다.</div>
+  </div>
+</div>
+
+<h2 class="rv">② VM 한 대가 만들어지는 요청 흐름 <span class="tag">자동으로 한 단계씩 강조됩니다</span></h2>
+<div class="card rv"><div class="seq auto">
+  <span class="sq" style="--i:0">사용자 요청 (Horizon/CLI)</span><span class="ar">→</span>
+  <span class="sq" style="--i:1">Keystone 토큰 확인</span><span class="ar">→</span>
+  <span class="sq" style="--i:2">Nova API 접수</span><span class="ar">→</span>
+  <span class="sq" style="--i:3">Scheduler가 노드 선택</span><span class="ar">→</span>
+  <span class="sq" style="--i:4">Glance에서 이미지</span><span class="ar">→</span>
+  <span class="sq" style="--i:5">Neutron 포트·IP</span><span class="ar">→</span>
+  <span class="sq" style="--i:6">Compute 노드 KVM 기동</span><span class="ar">→</span>
+  <span class="sq" style="--i:7">ACTIVE 🎉</span>
+</div></div>
+
+<h2 class="rv">③ 노드 역할 구성 예시</h2>
+<div class="grid g3 rv">
+  <div class="card"><span class="chip c-os">Controller</span><h3 style="margin-top:8px">컨트롤러 노드</h3><p style="font-size:14px">API, DB(MariaDB), 메시지 큐(RabbitMQ), 스케줄러. VM은 올리지 않는 것이 일반적.</p></div>
+  <div class="card"><span class="chip c-os">Compute</span><h3 style="margin-top:8px">컴퓨트 노드 ×N</h3><p style="font-size:14px">실제 VM이 실행되는 곳(KVM + nova-compute). 늘릴수록 용량 증가.</p></div>
+  <div class="card"><span class="chip c-os">Network</span><h3 style="margin-top:8px">네트워크 구성</h3><p style="font-size:14px">관리망 / 테넌트(터널)망 / 외부(Provider)망으로 분리하는 것이 표준.</p></div>
+</div>
+
+<h2 class="rv">④ 용어 사전</h2>
+{% call c::term_cards(terms, "g3") %}{% endcall %}
+
+<div class="foot">📚 공식 문서 기준 · 확인일 2026-12-08 · <a href="https://docs.openstack.org/" target="_blank" rel="noopener">OpenStack Docs</a> · <a href="https://docs.openstack.org/kolla-ansible/latest/" target="_blank" rel="noopener">Kolla-Ansible</a></div>
+{% endblock %}

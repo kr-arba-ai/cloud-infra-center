@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "components.html" as c %}
+{% block content %}
+{% call c::hero("k8", "c-k8", "Kubernetes", "Kubernetes — 컨테이너를 대신 운영해 주는 지휘자", "\"이 앱을 3개 유지해줘\"라고 선언하면, 쿠버네티스가 노드에 배치하고 죽으면 다시 살립니다.") %}{% endcall %}
+{% call c::tabs("/k8s", "", "클러스터 운영") %}{% endcall %}
+
+<h2 class="rv">① 클러스터 구조</h2>
+<div class="k8grid rv">
+  <div class="cp"><b>Control Plane (두뇌)</b><div style="margin-top:8px">
+    <span class="comp-chip">kube-apiserver</span><span class="comp-chip">etcd</span><span class="comp-chip">kube-scheduler</span><span class="comp-chip">controller-manager</span></div></div>
+  <div class="grid g2">
+    <div class="wk"><b>worker-1</b><div style="margin:8px 0"><span class="comp-chip" style="color:var(--ink2);border-color:var(--line)">kubelet</span><span class="comp-chip" style="color:var(--ink2);border-color:var(--line)">kube-proxy</span><span class="comp-chip" style="color:var(--ink2);border-color:var(--line)">containerd</span></div><span class="pod">pod</span><span class="pod" style="animation-delay:.2s">pod</span></div>
+    <div class="wk"><b>worker-2</b><div style="margin:8px 0"><span class="comp-chip" style="color:var(--ink2);border-color:var(--line)">kubelet</span><span class="comp-chip" style="color:var(--ink2);border-color:var(--line)">kube-proxy</span><span class="comp-chip" style="color:var(--ink2);border-color:var(--line)">containerd</span></div><span class="pod">pod</span><span class="pod" style="animation-delay:.2s">pod</span></div>
+  </div>
+</div>
+
+<h2 class="rv">② 선언 → 실제 상태 (Reconcile 루프)</h2>
+<div class="card rv"><div class="seq">
+  <span class="sq">kubectl apply (원하는 상태)</span><span class="ar">→</span><span class="sq">API Server → etcd 저장</span><span class="ar">→</span><span class="sq">Scheduler가 노드 선택</span><span class="ar">→</span><span class="sq">kubelet이 컨테이너 기동</span><span class="ar">→</span><span class="sq on" style="background:var(--k8);border-color:var(--k8)">현재 상태 = 원하는 상태</span></div></div>
+
+<h2 class="rv">③ 오브젝트 계층</h2>
+<div class="grid g3 rv">{% for object in objects %}<div class="card"><b>{{ object.name }}</b><p style="font-size:14px">{{ object.meaning }}</p></div>{% endfor %}</div>
+
+<div class="foot">📚 공식 문서 기준 · 확인일 2026-12-08 · <a href="https://kubernetes.io/docs/" target="_blank" rel="noopener">Kubernetes Docs</a> · <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/" target="_blank" rel="noopener">kubeadm 설치</a></div>
+{% endblock %}

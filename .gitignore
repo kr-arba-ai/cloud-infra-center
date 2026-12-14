@@ -1,0 +1,4 @@
+target/
+.cic-gh-repo
+NUL
+*.log
