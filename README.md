@@ -7,6 +7,19 @@ OpenStack 위에 VM을 만들고, 그 위에 **Kubernetes · Docker · GitHub CI
 - Rust 실행 파일 하나로 동작 (웹 서버 + 서버 렌더링 화면 + 구성도)
 - 인프라를 실제로 바꾸는 기능은 SSH로 컨트롤러에 접속해 수행
 
+## 스크린샷
+
+컨트롤러 없이 Rust 실행 파일만 띄워서 볼 수 있는 학습 화면입니다. 통합 구축 콘솔은 실제 OpenStack 컨트롤러가 있어야 열립니다.
+
+**개요**
+
+<img src="docs/screenshots/overview.png" alt="물리 서버, OpenStack, Kubernetes, Docker로 쌓이는 인프라 계층 구조를 보여 주는 개요 화면" width="900">
+
+**OpenStack 안내**
+
+<img src="docs/screenshots/openstack.png" alt="OpenStack 핵심 서비스 6가지와 API 요청 흐름을 보여 주는 안내 화면" width="900">
+
+
 ## 무엇을 할 수 있나
 
 | 탭 | 내용 |
